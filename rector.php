@@ -47,6 +47,7 @@ return RectorConfig::configure()
     ->withCodeQualityLevel(0)
     ->withRules([
         \HumHubUtils\RectorRules\ForceExplicitNullableParamRector::class,
+        \HumHubUtils\RectorRules\BadgeColorToNeutralRector::class,
     ])
     ->withConfiguredRule(
         RenameClassRector::class,
