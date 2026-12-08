@@ -69,6 +69,7 @@ The predefined workflows from the `workflows` folder should be copied to the `.g
 | codeception-min-version | Codeception tests against the HumHub minimum version defined in `module.json`          |  
 | marketplace-upload      | On GitHub Module Releases, a module version is uploaded to the Marketplace.            |  
 | a11y                    | Accessibility checks (axe-core, WCAG 2.2 A/AA) of the core and the module's pages      |  
+| vue-build               | Checks that the committed Vue bundle is what the core's build makes of `vue/`          |  
 
 > Note: Some workflows require additional configuration. e.g. Codeception enable REST API
 
@@ -76,6 +77,11 @@ The predefined workflows from the `workflows` folder should be copied to the `.g
 > module and checks its `pages` along with the core pages, in the light and dark mode, with and without high contrast.
 > It reports new violations in the job summary and does not fail for now. See `docs/develop/intro-testing.md` of the
 > core, section "Accessibility checks".
+
+> Note: `vue-build` is for modules with Vue sources (`vue/`). It builds the module with the build of the HumHub core
+> (`develop` branch, `humhub-branch` for another one) and fails when the committed `resources/js/humhub.<id>.vue.js`,
+> its sourcemap or its manifest differ. Build in a checkout of the same core branch (`npm ci`, then
+> `grunt build-vue --module=<path of the module>`). See `docs/develop/ui-js-vuejs-build.md` of the core.
 
 > Note: On the weekly scheduled runs (and manual dispatches), the `codeception-master`, `codeception-develop` and
 > `codeception-next` workflows additionally test the module's `develop` branch if one exists. Combinations outside

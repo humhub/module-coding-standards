@@ -1,0 +1,76 @@
+name: vue-build
+
+# Checks that a module's committed Vue bundle (resources/js/humhub.<id>.vue.js, its sourcemap and its manifest) is
+# what the build of the HumHub core makes of its vue/ sources. The bundle is committed on purpose (an installation has
+# no build step), so a stale or hand-edited one is otherwise invisible in review. A module without vue/ passes.
+#
+# No input is interpolated into a run step: they reach the scripts as environment variables.
+
+on:
+  workflow_call:
+    inputs:
+      module-id:
+        description: Module ID.
+        required: true
+        type: string
+      humhub-branch:
+        description: HumHub branch whose build (vue.build.mjs) builds the bundle.
+        required: false
+        default: develop
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  vue-build:
+    runs-on: ubuntu-latest
+    env:
+      HUMHUB_BRANCH: ${{ inputs.humhub-branch }}
+      MODULE_ID: ${{ inputs.module-id }}
+    steps:
+      - name: Checkout HumHub Core
+        uses: actions/checkout@v7
+        with:
+          repository: humhub/humhub
+          ref: ${{ env.HUMHUB_BRANCH }}
+
+      - name: Checkout Module
+        uses: actions/checkout@v7
+        with:
+          path: protected/modules/${{ inputs.module-id }}
+
+      - name: Look for Vue sources
+        id: sources
+        run: |
+          if [ -d "protected/modules/$MODULE_ID/vue" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The module has no vue/ directory: nothing to check."
+          fi
+
+      # The node version of the core's own check (js-test.yml)
+      - uses: actions/setup-node@v7
+        if: steps.sources.outputs.found == 'true'
+        with:
+          node-version: 22
+
+      - name: Install the build's dependencies
+        if: steps.sources.outputs.found == 'true'
+        run: npm ci
+
+      - name: Build the Vue bundle
+        if: steps.sources.outputs.found == 'true'
+        run: node vue.build.mjs --module "protected/modules/$MODULE_ID"
+
+      # `git status --porcelain`, not `git diff`: a bundle that was never committed fails too
+      - name: Verify the committed bundle is up to date
+        if: steps.sources.outputs.found == 'true'
+        working-directory: protected/modules/${{ inputs.module-id }}
+        run: |
+          CHANGED=$(git status --porcelain -- "resources/js/humhub.$MODULE_ID.vue.js" "resources/js/humhub.$MODULE_ID.vue.js.map" "resources/js/humhub.$MODULE_ID.vue.json")
+          if [ -n "$CHANGED" ]; then
+            echo "$CHANGED"
+            echo "::error::The committed Vue bundle is not what the build of HumHub $HUMHUB_BRANCH makes of vue/. Rebuild it in a checkout of that branch (npm ci, then grunt build-vue --module=<path of the module>) and commit it."
+            exit 1
+          fi
