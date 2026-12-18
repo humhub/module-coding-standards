@@ -34,7 +34,11 @@ jobs:
 
       - name: Build project
         run: |
-          zip -r ${{ inputs.module-id }}.zip ${{ inputs.module-id }}/
+          m="${{ inputs.module-id }}"
+          zip -r "$m.zip" "$m/" \
+            -x "$m/.git/*" "$m/.github/*" "$m/tests/*" \
+               "$m/CLAUDE.md" "$m/.gitignore" "$m/.gitattributes" \
+               "$m/docs/BROWSER-TESTS.md"
 
       - name: Upload Package to HumHub Marketplace
         run: |
